@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>呼吸练习 - 冥想放松</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+        }
+
+        .container {
+            text-align: center;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .breathing-circle {
+            width: 200px;
+            height: 200px;
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 50px;
+            transition: all 4s ease-in-out;
+        }
+
+        .breathing-circle.inhale {
+            transform: scale(1.5);
+            border-color: rgba(255, 255, 255, 1);
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+        }
+
+        .breathing-circle.exhale {
+            transform: scale(0.8);
+            border-color: rgba(255, 255, 255, 0.6);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .breathing-text {
+            font-size: 24px;
+            font-weight: 300;
+            margin-bottom: 30px;
+            opacity: 0.9;
+            transition: all 1s ease;
+        }
+
+        .quote-container {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 80%;
+            text-align: center;
+        }
+
+        .quote {
+            font-size: 18px;
+            font-style: italic;
+            line-height: 1.6;
+            opacity: 0.8;
+            margin-bottom: 10px;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .author {
+            font-size: 14px;
+            opacity: 0.6;
+            font-weight: 300;
+        }
+
+        .controls {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .timer {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            font-size: 16px;
+            opacity: 0.7;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 0.8; transform: translateY(0); }
+        }
+
+        .quote-fade-in {
+            animation: fadeIn 1s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="timer" id="timer">00:00</div>
+        
+        <div class="controls">
+            <button class="control-btn" onclick="toggleBreathing()">开始/暂停</button>
+            <button class="control-btn" onclick="resetTimer()">重置</button>
+        </div>
+
+        <div class="breathing-text" id="breathingText">准备开始呼吸练习</div>
+        
+        <div class="breathing-circle" id="breathingCircle"></div>
+        
+        <div class="quote-container">
+            <div class="quote" id="quote">点击开始按钮，让我们一起进入宁静的呼吸世界</div>
+            <div class="author" id="author"></div>
+        </div>
+    </div>
+
+    <script>
+        const quotes = [
+            { text: "道可道，非常道。名可名，非常名。", author: "老子" },
+            { text: "知人者智，自知者明。", author: "老子" },
+            { text: "大道至简，知易行难。", author: "老子" },
+            { text: "静以修身，俭以养德。", author: "诸葛亮" },
+            { text: "Stay hungry, stay foolish.", author: "史蒂夫·乔布斯" },
+            { text: "Innovation distinguishes between a leader and a follower.", author: "史蒂夫·乔布斯" },
+            { text: "The only way to do great work is to love what you do.", author: "史蒂夫·乔布斯" },
+            { text: "Simplicity is the ultimate sophistication.", author: "史蒂夫·乔布斯" },
+            { text: "心如止水，波澜不惊。", author: "佛家禅语" },
+            { text: "宁静致远，淡泊明志。", author: "诸葛亮" },
+            { text: "山不在高，有仙则名。水不在深，有龙则灵。", author: "刘禹锡" },
+            { text: "采菊东篱下，悠然见南山。", author: "陶渊明" },
+            { text: "Be yourself; everyone else is already taken.", author: "奥斯卡·王尔德" },
+            { text: "In the middle of difficulty lies opportunity.", author: "爱因斯坦" },
+            { text: "Life is what happens to you while you're busy making other plans.", author: "约翰·列侬" }
+        ];
+
+        let isBreathing = false;
+        let breathingInterval;
+        let quoteInterval;
+        let timerInterval;
+        let startTime;
+        let elapsedTime = 0;
+
+        const circle = document.getElementById('breathingCircle');
+        const text = document.getElementById('breathingText');
+        const quoteElement = document.getElementById('quote');
+        const authorElement = document.getElementById('author');
+        const timerElement = document.getElementById('timer');
+
+        let isInhaling = true;
+
+        function updateQuote() {
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            quoteElement.textContent = randomQuote.text;
+            authorElement.textContent = `—— ${randomQuote.author}`;
+            quoteElement.classList.remove('quote-fade-in');
+            void quoteElement.offsetWidth; // 触发重排
+            quoteElement.classList.add('quote-fade-in');
+        }
+
+        function breathingCycle() {
+            if (isInhaling) {
+                // 吸气阶段
+                circle.classList.remove('exhale');
+                circle.classList.add('inhale');
+                text.textContent = '慢慢吸气...';
+                isInhaling = false;
+            } else {
+                // 呼气阶段
+                circle.classList.remove('inhale');
+                circle.classList.add('exhale');
+                text.textContent = '缓缓呼气...';
+                isInhaling = true;
+            }
+        }
+
+        function toggleBreathing() {
+            if (!isBreathing) {
+                startBreathing();
+            } else {
+                stopBreathing();
+            }
+        }
+
+        function startBreathing() {
+            isBreathing = true;
+            startTime = Date.now() - elapsedTime;
+            
+            // 立即开始第一个呼吸周期
+            breathingCycle();
+            
+            // 每8秒切换一次（4秒吸气 + 4秒呼气）
+            breathingInterval = setInterval(breathingCycle, 4000);
+            
+            // 每20秒更换一次名言
+            updateQuote();
+            quoteInterval = setInterval(updateQuote, 20000);
+            
+            // 更新计时器
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function stopBreathing() {
+            isBreathing = false;
+            clearInterval(breathingInterval);
+            clearInterval(quoteInterval);
+            clearInterval(timerInterval);
+            
+            circle.classList.remove('inhale', 'exhale');
+            text.textContent = '呼吸练习已暂停';
+        }
+
+        function resetTimer() {
+            stopBreathing();
+            elapsedTime = 0;
+            timerElement.textContent = '00:00';
+            text.textContent = '准备开始呼吸练习';
+            quoteElement.textContent = '点击开始按钮，让我们一起进入宁静的呼吸世界';
+            authorElement.textContent = '';
+        }
+
+        function updateTimer() {
+            elapsedTime = Date.now() - startTime;
+            const minutes = Math.floor(elapsedTime / 60000);
+            const seconds = Math.floor((elapsedTime % 60000) / 1000);
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 添加键盘快捷键支持
+            document.addEventListener('keydown', function(event) {
+                if (event.code === 'Space') {
+                    event.preventDefault();
+                    toggleBreathing();
+                } else if (event.code === 'Escape') {
+                    resetTimer();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
